@@ -30,6 +30,7 @@
 #include "providers/ffz/FfzBadges.hpp"
 #include "providers/ffz/FfzEmotes.hpp"
 #include "providers/links/LinkResolver.hpp"
+#include "providers/rte/RteCosmetics.hpp"
 #include "providers/seventv/SeventvBadges.hpp"
 #include "providers/seventv/SeventvEmotes.hpp"
 #include "providers/seventv/SeventvPersonalEmotes.hpp"
@@ -1938,6 +1939,11 @@ std::pair<MessagePtrMut, HighlightAlert> MessageBuilder::makeIrcMessage(
         builder.appendFfzBadges(twitchChannel, userID);
         builder.appendBttvBadges(userID);
         builder.appendSeventvBadges(userID);
+        if (!userID.isEmpty() && RteCosmetics::instance())
+        {
+            builder.emplace<RteBadgeElement>(userID, true);
+            builder.emplace<RteBadgeElement>(userID, false);
+        }
 
         builder.appendUsername(tags, args);
 
@@ -2808,7 +2814,8 @@ void MessageBuilder::appendUsername(Communi::TagsRef tags,
         this->emplace<TextElement>(usernameText, MessageElementFlag::Username,
                                    this->usernameColor_,
                                    FontStyle::ChatMediumBold)
-            ->setLink({Link::UserWhisper, this->message().displayName});
+            ->setLink({Link::UserWhisper, this->message().displayName})
+            ->setTwitchUserId(this->message().userID);
 
         auto currentUser = app->getAccounts()->twitch.getCurrent();
 
@@ -2835,7 +2842,8 @@ void MessageBuilder::appendUsername(Communi::TagsRef tags,
         this->emplace<TextElement>(usernameText, MessageElementFlag::Username,
                                    this->usernameColor_,
                                    FontStyle::ChatMediumBold)
-            ->setLink({Link::UserInfo, this->message().displayName});
+            ->setLink({Link::UserInfo, this->message().displayName})
+            ->setTwitchUserId(this->message().userID);
     }
 }
 

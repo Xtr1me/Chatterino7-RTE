@@ -119,9 +119,11 @@ enum class MessageElementFlag : int64_t {
     // - FFZ donator badge
     BadgeFfz = (1LL << 19),
 
+    BadgeRte = (1LL << 28),
+
     Badges = BadgeGlobalAuthority | BadgePredictions | BadgeChannelAuthority |
         BadgeSubscription | BadgeVanity | BadgeChatterino | BadgeSevenTV |
-        BadgeFfz | BadgeSharedChannel | BadgeBttv,
+        BadgeFfz | BadgeSharedChannel | BadgeBttv | BadgeRte,
 
     ChannelName = (1LL << 20),
 
@@ -142,7 +144,6 @@ enum class MessageElementFlag : int64_t {
     // A mention of a username that isn't the author of the message
     Mention = (1LL << 27),
 
-    // Unused = (1LL << 28),
 
     // used to check if links should be lowercased
     LowercaseLinks = (1LL << 29),
@@ -204,6 +205,8 @@ public:
     bool hasTrailingSpace() const;
     MessageElementFlags getFlags() const;
     void addFlags(MessageElementFlags flags);
+    void setTwitchUserId(QString id);
+    const QString &twitchUserId() const;
 
     virtual void addToContainer(MessageLayoutContainer &container,
                                 const MessageLayoutContext &ctx) = 0;
@@ -239,7 +242,23 @@ protected:
 private:
     Link link_;
     QString tooltip_;
+    QString twitchUserId_;
     MessageElementFlags flags_;
+};
+
+class RteBadgeElement : public MessageElement
+{
+public:
+    static constexpr std::string_view TYPE = "rte-badge";
+
+    RteBadgeElement(const QString &userId, bool staff);
+    void addToContainer(MessageLayoutContainer &container,
+                        const MessageLayoutContext &ctx) override;
+    std::string_view type() const override;
+    std::unique_ptr<MessageElement> clone() const override;
+
+private:
+    bool staff_;
 };
 
 // contains a simple image

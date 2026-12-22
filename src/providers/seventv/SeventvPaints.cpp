@@ -13,6 +13,7 @@
 #include "util/Variant.hpp"
 
 #include <QUrlQuery>
+#include <QVariant>
 
 namespace {
 using namespace chatterino;
@@ -35,7 +36,7 @@ std::optional<QColor> parsePaintColor(const QJsonValue &color)
         return std::nullopt;
     }
 
-    return rgbaToQColor(color.toInt());
+    return rgbaToQColor(static_cast<uint32_t>(color.toVariant().toLongLong()));
 }
 
 QGradientStops parsePaintStops(const QJsonArray &stops)
@@ -47,7 +48,7 @@ QGradientStops parsePaintStops(const QJsonArray &stops)
     {
         const auto stopObject = stop.toObject();
 
-        const auto rgbaColor = stopObject["color"].toInt();
+        const auto rgbaColor = static_cast<uint32_t>(stopObject["color"].toVariant().toLongLong());
         auto position = stopObject["at"].toDouble();
 
         // HACK: qt does not support hard edges in gradients like css does
@@ -77,7 +78,7 @@ std::vector<PaintDropShadow> parseDropShadows(const QJsonArray &dropShadows)
         const auto xOffset = shadowObject["x_offset"].toDouble();
         const auto yOffset = shadowObject["y_offset"].toDouble();
         const auto radius = shadowObject["radius"].toDouble();
-        const auto rgbaColor = shadowObject["color"].toInt();
+        const auto rgbaColor = static_cast<uint32_t>(shadowObject["color"].toVariant().toLongLong());
 
         parsedDropShadows.emplace_back(xOffset, yOffset, radius,
                                        rgbaToQColor(rgbaColor));
@@ -100,13 +101,13 @@ std::optional<std::shared_ptr<Paint>> parsePaint(const QJsonObject &paintJson)
     const auto shadows = parseDropShadows(paintJson["shadows"].toArray());
 
     const QString function = paintJson["function"].toString();
-    if (function == "LINEAR_GRADIENT" || function == "linear-gradient")
+    if ((function == "LINEAR_GRADIENT" || function == "linear-gradient") && !stops.isEmpty() && (!repeat || stops.size() > 1))
     {
         return std::make_shared<LinearGradientPaint>(name, id, color, stops,
                                                      repeat, angle, shadows);
     }
 
-    if (function == "RADIAL_GRADIENT" || function == "radial-gradient")
+    if ((function == "RADIAL_GRADIENT" || function == "radial-gradient") && !stops.isEmpty() && (!repeat || stops.size() > 1))
     {
         return std::make_shared<RadialGradientPaint>(name, id, stops, repeat,
                                                      shadows);
@@ -130,6 +131,11 @@ std::optional<std::shared_ptr<Paint>> parsePaint(const QJsonObject &paintJson)
 }  // namespace
 
 namespace chatterino {
+
+std::optional<std::shared_ptr<Paint>> parseSevenTVPaint(const QJsonObject &paintJson)
+{
+    return parsePaint(paintJson);
+}
 
 SeventvPaints::SeventvPaints() = default;
 

@@ -12,6 +12,7 @@
 #include "controllers/emotes/EmoteController.hpp"
 #include "debug/AssertInGuiThread.hpp"
 #include "debug/Benchmark.hpp"
+#include "providers/EmoteProxy.hpp"
 #include "singletons/helper/GifTimer.hpp"
 #include "singletons/WindowManager.hpp"
 #include "util/DebugCount.hpp"
@@ -769,11 +770,33 @@ void Image::actuallyLoad()
     }
     else
     {
-        NetworkRequest(this->url().string)
+        const auto directFallback =
+            emoteproxy::directFallbackUrl(this->url().string);
+        const auto fallbackOnSuccess = onSuccess;
+        const auto fallbackOnError = onError;
+        NetworkRequest request(this->url().string);
+        if (!directFallback.isEmpty())
+        {
+            request = std::move(request).timeout(10000);
+        }
+        std::move(request)
             .concurrent()
             .cache()
             .onSuccess(std::move(onSuccess))
-            .onError(std::move(onError))
+            .onError([directFallback, fallbackOnSuccess,
+                      fallbackOnError](const auto &result) {
+                if (!directFallback.isEmpty())
+                {
+                    NetworkRequest(directFallback)
+                        .concurrent()
+                        .cache()
+                        .onSuccess(fallbackOnSuccess)
+                        .onError(fallbackOnError)
+                        .execute();
+                    return;
+                }
+                fallbackOnError(result);
+            })
             .execute();
     }
 }

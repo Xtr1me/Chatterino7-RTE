@@ -9,6 +9,7 @@
 #include "messages/Image.hpp"
 #include "messages/layouts/MessageLayoutContext.hpp"
 #include "messages/MessageElement.hpp"
+#include "providers/rte/RteCosmetics.hpp"
 #include "providers/seventv/paints/PaintDropShadow.hpp"
 #include "providers/seventv/SeventvPaints.hpp"
 #include "providers/twitch/TwitchEmotes.hpp"
@@ -26,6 +27,42 @@
 namespace {
 
 const QChar RTL_EMBED(0x202B);
+
+std::shared_ptr<chatterino::Paint> getNametagPaint(
+    const chatterino::MessageLayoutElement &element)
+{
+    using namespace chatterino;
+    const auto link = element.getLink();
+    if (link.type != Link::UserInfo && link.type != Link::UserWhisper)
+    {
+        return nullptr;
+    }
+
+    auto *settings = getSettings();
+    const bool kick = element.getCreator().getFlags().has(
+        MessageElementFlag::KickUsername);
+    std::shared_ptr<Paint> rte;
+    if (!kick && settings->rtePaints)
+    {
+        if (auto *cosmetics = RteCosmetics::instance())
+        {
+            rte = cosmetics->paint(element.getCreator().twitchUserId());
+        }
+    }
+    if (rte && settings->rtePreferPaints)
+    {
+        return rte;
+    }
+    if (settings->displaySevenTVPaints)
+    {
+        if (auto paint = getApp()->getSeventvPaints()->getPaint(
+                link.value.toLower(), kick))
+        {
+            return paint;
+        }
+    }
+    return rte;
+}
 
 void alignRectBottomCenter(QRectF &rect, const QRectF &reference)
 {
@@ -495,16 +532,9 @@ void TextLayoutElement::paint(QPainter &painter,
     auto font = app->getFonts()->getFont(this->style_, this->scale_);
     auto metrics = app->getFonts()->getFontMetrics(this->style_, this->scale_);
 
-    bool isNametag = this->getLink().type == chatterino::Link::UserInfo ||
-                     this->getLink().type == chatterino::Link::UserWhisper;
-    bool drawPaint = isNametag && this->messageColor_ != MessageColor::System &&
-                     getSettings()->displaySevenTVPaints;
-    if (drawPaint)
+    if (this->messageColor_ != MessageColor::System)
     {
-        auto paint = app->getSeventvPaints()->getPaint(
-            this->getLink().value.toLower(),
-            this->getCreator().getFlags().has(
-                MessageElementFlag::KickUsername));
+        auto paint = getNametagPaint(*this);
         if (paint)
         {
             if (paint->animated())
@@ -537,17 +567,11 @@ bool TextLayoutElement::paintAnimated(QPainter &painter, const qreal yOffset)
 
     const auto font = getApp()->getFonts()->getFont(this->style_, this->scale_);
 
-    const bool isNametag =
-        this->getLink().type == chatterino::Link::UserInfo ||
-        this->getLink().type == chatterino::Link::UserWhisper;
-    const bool drawPaint = isNametag && getSettings()->displaySevenTVPaints;
-    if (!drawPaint)
+    if (this->messageColor_ == MessageColor::System)
     {
         return false;
     }
-    const auto paint = getApp()->getSeventvPaints()->getPaint(
-        this->getLink().value.toLower(),
-        this->getCreator().getFlags().has(MessageElementFlag::KickUsername));
+    const auto paint = getNametagPaint(*this);
     if (!paint || !paint->animated())
     {
         return false;

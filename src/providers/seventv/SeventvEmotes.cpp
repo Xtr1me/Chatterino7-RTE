@@ -12,6 +12,7 @@
 #include "messages/Image.hpp"
 #include "messages/ImageSet.hpp"
 #include "messages/MessageBuilder.hpp"
+#include "providers/EmoteProxy.hpp"
 #include "providers/kick/KickChannel.hpp"
 #include "providers/seventv/eventapi/Dispatch.hpp"
 #include "providers/seventv/SeventvAPI.hpp"
@@ -691,9 +692,12 @@ ImageSet SeventvEmotes::createImageSet(const QJsonObject &emoteData,
             return file["name"].toString();
         }();
 
-        auto image =
-            Image::fromUrl({QString("https:%1/%2").arg(baseUrl, name)}, scale,
-                           {static_cast<int>(width), file["height"].toInt(16)});
+        auto imageUrl = emoteproxy::proxiedUrl(
+            QString("https:%1/%2").arg(baseUrl, name),
+            emoteproxy::Service::SevenTV);
+        auto image = Image::fromUrl(
+            {imageUrl}, scale,
+            {static_cast<int>(width), file["height"].toInt(16)});
 
         sizes.at(nextSize) = image;
         nextSize++;

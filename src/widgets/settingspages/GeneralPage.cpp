@@ -786,6 +786,39 @@ void GeneralPage::initLayout(GeneralPageView &layout)
         ->addKeywords({"seventv"})
         ->addTo(layout);
 
+    layout.addTitle("ReYohoho (RTE)");
+    layout.addSubtitle("Оформление чата Twitch");
+    SettingWidget::checkbox("Показывать значки RTE", s.rteBadges)
+        ->setTooltip("Персональные значки и значки команды ReYohoho.")
+        ->addKeywords({"rte", "badges"})
+        ->addTo(layout);
+    SettingWidget::checkbox("Показывать раскраски ников RTE", s.rtePaints)
+        ->setTooltip("Для загрузки раскраски клиент отправляет в RTE "
+                     "публичный Twitch ID автора сообщения.")
+        ->addKeywords({"rte", "paints"})
+        ->addTo(layout);
+    SettingWidget::checkbox("Использовать раскраску RTE в первую очередь",
+                            s.rtePreferPaints)
+        ->setTooltip("Если у автора есть обе раскраски, по умолчанию "
+                     "видна RTE. Снимите галочку, чтобы предпочесть 7TV.")
+        ->addKeywords({"rte", "paints", "7tv"})
+        ->addTo(layout);
+    layout.addSubtitle("Загружать эмоуты через RTE (после перезапуска)");
+    SettingWidget::checkbox("7TV через RTE", s.rteProxySevenTV)
+        ->addKeywords({"rte", "seventv", "proxy"})
+        ->addTo(layout);
+    SettingWidget::checkbox("BetterTTV через RTE", s.rteProxyBTTV)
+        ->addKeywords({"rte", "bttv", "proxy"})
+        ->addTo(layout);
+    SettingWidget::checkbox("FrankerFaceZ через RTE", s.rteProxyFFZ)
+        ->addKeywords({"rte", "ffz", "proxy"})
+        ->addTo(layout);
+    SettingWidget::checkbox("Если RTE недоступен, загружать эмоуты напрямую",
+                            s.rteProxyFallback)
+        ->addKeywords({"rte", "proxy", "fallback"})
+        ->addTo(layout);
+
+
     layout.addTitle("Streamer Mode");
     layout.addDescription(
         "Chatterino can automatically change behavior if it detects that any "

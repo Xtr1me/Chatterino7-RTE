@@ -304,6 +304,15 @@ public:
     BoolSetting enableSmoothScrolling = {"/appearance/smoothScrolling", true};
     BoolSetting enableSmoothScrollingNewMessages = {
         "/appearance/smoothScrollingNewMessages", false};
+    // ReYohoho integration for Twitch
+    BoolSetting rteBadges = {"/rte/badges", true};
+    BoolSetting rtePaints = {"/rte/paints", true};
+    BoolSetting rtePreferPaints = {"/rte/preferPaints", true};
+    BoolSetting rteProxySevenTV = {"/rte/proxy/seventv", true};
+    BoolSetting rteProxyBTTV = {"/rte/proxy/bttv", true};
+    BoolSetting rteProxyFFZ = {"/rte/proxy/ffz", true};
+    BoolSetting rteProxyFallback = {"/rte/proxy/directFallback", true};
+
     BoolSetting displaySevenTVPaints = {"/misc/displaySevenTVPaints", true};
     BoolSetting displaySevenTVPaintShadows = {
         "/misc/displaySevenTVPaintShadows", true};

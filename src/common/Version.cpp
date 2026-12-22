@@ -18,7 +18,7 @@ Version::Version()
     , dateOfBuild_(QStringLiteral(CHATTERINO_CMAKE_GEN_DATE))
     , isNightly_(CHATTERINO_NIGHTLY_BUILD == 1)
 {
-    this->fullVersion_ = "Chatterino 7TV ";
+    this->fullVersion_ = "Chatterino7 RTE 0.1.0 / ";
     if (this->isNightly())
     {
         this->fullVersion_ += "Nightly ";
@@ -42,7 +42,7 @@ Version::Version()
 
 #ifdef Q_OS_WIN
     // keep in sync with .CI/chatterino-installer.iss
-    this->appUserModelID_ = L"SevenTV.Chatterino7TV";
+    this->appUserModelID_ = L"Chatterino7.RTE.Portable";
 #endif
 }
 

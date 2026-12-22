@@ -4,15 +4,13 @@
 
 #include "providers/bttv/BttvEmotes.hpp"
 
-#include "common/network/NetworkRequest.hpp"
-#include "common/network/NetworkResult.hpp"
-#include "common/network/RetryingGet.hpp"
 #include "common/Outcome.hpp"
 #include "common/QLogging.hpp"
 #include "messages/Emote.hpp"
 #include "messages/Image.hpp"
 #include "messages/ImageSet.hpp"
 #include "messages/MessageBuilder.hpp"
+#include "providers/EmoteProxy.hpp"
 #include "providers/bttv/liveupdates/BttvLiveUpdateMessages.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
 #include "singletons/Settings.hpp"
@@ -59,7 +57,8 @@ struct CreateEmoteResult {
 
 Url getEmoteLinkV3(const EmoteId &id, const QString &emoteScale)
 {
-    return {EMOTE_CDN_FORMAT.arg(id.string, emoteScale)};
+    return {emoteproxy::proxiedUrl(EMOTE_CDN_FORMAT.arg(id.string, emoteScale),
+                                   emoteproxy::Service::BTTV)};
 }
 
 EmotePtr cachedOrMake(Emote &&emote, const EmoteId &id)
@@ -248,9 +247,8 @@ void BttvEmotes::loadEmotes()
         }
     });
 
-    NetworkRequest(QString(globalEmoteApiUrl))
-        .timeout(30000)
-        .onSuccess([this](auto result) {
+    emoteproxy::get(QString(globalEmoteApiUrl), emoteproxy::Service::BTTV,
+        [this](auto result) {
             writeProviderEmotesCache("global", "betterttv", result.getData());
             auto emotes = this->global_.get();
             auto pair = parseGlobalEmotes(result.parseJsonArray(), *emotes);
@@ -259,12 +257,12 @@ void BttvEmotes::loadEmotes()
                 this->setEmotes(
                     std::make_shared<EmoteMap>(std::move(pair.second)));
             }
-        })
-        .onError([](auto result) {
+        },
+        [](auto result) {
             qCWarning(chatterinoBttv) << "Failed to fetch global BTTV emotes. "
                                       << result.formatError();
-        })
-        .execute();
+        },
+        30000);
 }
 
 void BttvEmotes::setEmotes(std::shared_ptr<const EmoteMap> emotes)
@@ -278,8 +276,9 @@ void BttvEmotes::loadChannel(std::weak_ptr<Channel> channel,
                              std::function<void(EmoteMap &&)> callback,
                              bool manualRefresh, bool cacheHit)
 {
-    network::fetchWithBackoff(
+    emoteproxy::get(
         QString(bttvChannelEmoteApiUrl) + channelId,
+        emoteproxy::Service::BTTV,
         [callback = std::move(callback), channel, channelId, channelDisplayName,
          manualRefresh](auto result) {
             auto emotes =
@@ -334,7 +333,7 @@ void BttvEmotes::loadChannel(std::weak_ptr<Channel> channel,
                 }
             }
         },
-        20000);
+        20000, true);
 }
 
 EmotePtr BttvEmotes::addEmote(

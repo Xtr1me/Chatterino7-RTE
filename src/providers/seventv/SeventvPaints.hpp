@@ -5,6 +5,7 @@
 #include <QJsonArray>
 #include <QString>
 
+#include <optional>
 #include <shared_mutex>
 #include <span>
 #include <unordered_map>
@@ -17,6 +18,8 @@ struct TwitchUser;
 struct KickUser;
 using User = std::variant<TwitchUser, KickUser>;
 }  // namespace seventv::eventapi
+
+std::optional<std::shared_ptr<Paint>> parseSevenTVPaint(const QJsonObject &paintJson);
 
 class SeventvPaints
 {

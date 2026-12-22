@@ -7,6 +7,7 @@
 #include "common/Literals.hpp"
 #include "common/network/NetworkRequest.hpp"
 #include "common/network/NetworkResult.hpp"
+#include "providers/EmoteProxy.hpp"
 
 namespace {
 
@@ -27,17 +28,16 @@ void SeventvAPI::getUserByTwitchID(
     SuccessCallback<const QJsonObject &, const QByteArray &> &&onSuccess,
     ErrorCallback &&onError)
 {
-    NetworkRequest(API_URL_USER.arg(twitchID), NetworkRequestType::Get)
-        .timeout(20000)
-        .onSuccess(
-            [callback = std::move(onSuccess)](const NetworkResult &result) {
-                auto json = result.parseJson();
-                callback(json, result.getData());
-            })
-        .onError([callback = std::move(onError)](const NetworkResult &result) {
+    emoteproxy::get(
+        API_URL_USER.arg(twitchID), emoteproxy::Service::SevenTV,
+        [callback = std::move(onSuccess)](const NetworkResult &result) {
+            auto json = result.parseJson();
+            callback(json, result.getData());
+        },
+        [callback = std::move(onError)](const NetworkResult &result) {
             callback(result);
-        })
-        .execute();
+        },
+        20000);
 }
 
 void SeventvAPI::getUserByKickID(
@@ -45,17 +45,16 @@ void SeventvAPI::getUserByKickID(
     SuccessCallback<const QJsonObject &, const QByteArray &> &&onSuccess,
     ErrorCallback &&onError)
 {
-    NetworkRequest(API_URL_KICK_USER.arg(userID), NetworkRequestType::Get)
-        .timeout(20000)
-        .onSuccess(
-            [callback = std::move(onSuccess)](const NetworkResult &result) {
-                auto json = result.parseJson();
-                callback(json, result.getData());
-            })
-        .onError([callback = std::move(onError)](const NetworkResult &result) {
+    emoteproxy::get(
+        API_URL_KICK_USER.arg(userID), emoteproxy::Service::SevenTV,
+        [callback = std::move(onSuccess)](const NetworkResult &result) {
+            auto json = result.parseJson();
+            callback(json, result.getData());
+        },
+        [callback = std::move(onError)](const NetworkResult &result) {
             callback(result);
-        })
-        .execute();
+        },
+        20000);
 }
 
 void SeventvAPI::getEmoteSet(
@@ -63,17 +62,16 @@ void SeventvAPI::getEmoteSet(
     SuccessCallback<const QJsonObject &, const QByteArray &> &&onSuccess,
     ErrorCallback &&onError)
 {
-    NetworkRequest(API_URL_EMOTE_SET.arg(emoteSet), NetworkRequestType::Get)
-        .timeout(25000)
-        .onSuccess(
-            [callback = std::move(onSuccess)](const NetworkResult &result) {
-                auto json = result.parseJson();
-                callback(json, result.getData());
-            })
-        .onError([callback = std::move(onError)](const NetworkResult &result) {
+    emoteproxy::get(
+        API_URL_EMOTE_SET.arg(emoteSet), emoteproxy::Service::SevenTV,
+        [callback = std::move(onSuccess)](const NetworkResult &result) {
+            auto json = result.parseJson();
+            callback(json, result.getData());
+        },
+        [callback = std::move(onError)](const NetworkResult &result) {
             callback(result);
-        })
-        .execute();
+        },
+        25000);
 }
 
 void SeventvAPI::updateTwitchPresence(const QString &twitchChannelID,

@@ -397,7 +397,7 @@ void BaseWindow::init()
         {
             this->ui_.layoutBase->setContentsMargins(1, 0, 1, 1);
         }
-        layout->addWidget(this->ui_.layoutBase);
+        layout->addWidget(this->ui_.layoutBase, 1);
     }
 #endif
 

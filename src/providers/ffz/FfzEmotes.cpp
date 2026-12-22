@@ -4,13 +4,11 @@
 
 #include "providers/ffz/FfzEmotes.hpp"
 
-#include "common/network/NetworkRequest.hpp"
-#include "common/network/NetworkResult.hpp"
-#include "common/network/RetryingGet.hpp"
 #include "common/QLogging.hpp"
 #include "messages/Emote.hpp"
 #include "messages/Image.hpp"
 #include "messages/MessageBuilder.hpp"
+#include "providers/EmoteProxy.hpp"
 #include "providers/ffz/FfzUtil.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
 #include "singletons/Settings.hpp"
@@ -47,9 +45,12 @@ void fillInEmoteData(const QJsonObject &emote, const QJsonObject &urls,
                      const EmoteName &name, const QString &tooltip,
                      Emote &emoteData)
 {
-    auto url1x = getEmoteLink(urls, "1");
-    auto url2x = getEmoteLink(urls, "2");
-    auto url3x = getEmoteLink(urls, "4");
+    auto url1x = Url{emoteproxy::proxiedUrl(
+        getEmoteLink(urls, "1").string, emoteproxy::Service::FFZ)};
+    auto url2x = Url{emoteproxy::proxiedUrl(
+        getEmoteLink(urls, "2").string, emoteproxy::Service::FFZ)};
+    auto url3x = Url{emoteproxy::proxiedUrl(
+        getEmoteLink(urls, "4").string, emoteproxy::Service::FFZ)};
     QSize baseSize(emote["width"].toInt(28), emote["height"].toInt(28));
 
     //, code, tooltip
@@ -250,20 +251,19 @@ void FfzEmotes::loadEmotes()
 
     QString url("https://api.frankerfacez.com/v1/set/global");
 
-    NetworkRequest(url)
-        .timeout(30000)
-        .onSuccess([this](auto result) {
+    emoteproxy::get(url, emoteproxy::Service::FFZ,
+        [this](auto result) {
             writeProviderEmotesCache("global", "frankerfacez",
                                      result.getData());
             auto parsedSet = parseGlobalEmotes(result.parseJson());
             this->setEmotes(std::make_shared<EmoteMap>(std::move(parsedSet)));
-        })
-        .onError([](auto result) {
+        },
+        [](auto result) {
             qCWarning(chatterinoFfzemotes)
                 << "Failed to fetch global FFZ emotes. "
                 << result.formatError();
-        })
-        .execute();
+        },
+        30000);
 }
 
 void FfzEmotes::setEmotes(std::shared_ptr<const EmoteMap> emotes)
@@ -281,8 +281,9 @@ void FfzEmotes::loadChannel(
 {
     qCDebug(LOG) << "Reload FFZ Channel Emotes for channel" << channelID;
 
-    network::fetchWithBackoff(
+    emoteproxy::get(
         "https://api.frankerfacez.com/v1/room/id/" + channelID,
+        emoteproxy::Service::FFZ,
         [emoteCallback = std::move(emoteCallback),
          modBadgeCallback = std::move(modBadgeCallback),
          vipBadgeCallback = std::move(vipBadgeCallback),
@@ -351,7 +352,7 @@ void FfzEmotes::loadChannel(
                 }
             }
         },
-        20000);
+        20000, true);
 }
 
 }  // namespace chatterino

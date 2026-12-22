@@ -18,8 +18,9 @@ void attachToConsole()
 #ifdef USEWINSDK
     if (AttachConsole(ATTACH_PARENT_PROCESS))
     {
-        std::ignore = freopen_s(nullptr, "CONOUT$", "w", stdout);
-        std::ignore = freopen_s(nullptr, "CONOUT$", "w", stderr);
+        FILE *console = nullptr;
+        std::ignore = freopen_s(&console, "CONOUT$", "w", stdout);
+        std::ignore = freopen_s(&console, "CONOUT$", "w", stderr);
     }
 #endif
 }

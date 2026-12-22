@@ -17,6 +17,7 @@
 #include "messages/layouts/MessageLayoutElement.hpp"
 #include "messages/Message.hpp"
 #include "providers/emoji/Emojis.hpp"
+#include "providers/rte/RteCosmetics.hpp"
 #include "providers/twitch/TwitchEmotes.hpp"
 #include "singletons/Settings.hpp"
 #include "singletons/Theme.hpp"
@@ -143,10 +144,21 @@ void MessageElement::addFlags(MessageElementFlags flags)
     this->flags_.set(flags);
 }
 
+void MessageElement::setTwitchUserId(QString id)
+{
+    this->twitchUserId_ = std::move(id);
+}
+
+const QString &MessageElement::twitchUserId() const
+{
+    return this->twitchUserId_;
+}
+
 void MessageElement::cloneFrom(const MessageElement &source)
 {
     this->link_ = source.link_;
     this->tooltip_ = source.tooltip_;
+    this->twitchUserId_ = source.twitchUserId_;
     this->flags_ = source.flags_;
     this->trailingSpace = source.trailingSpace;
     this->exhaustiveFlags = source.exhaustiveFlags;
@@ -602,6 +614,44 @@ std::unique_ptr<MessageElement> LayeredEmoteElement::clone() const
     std::vector<Emote> emotesCopy = this->emotes_;
     auto elem = std::make_unique<LayeredEmoteElement>(
         std::move(emotesCopy), this->getFlags(), this->textElementColor_);
+    elem->cloneFrom(*this);
+    return elem;
+}
+
+RteBadgeElement::RteBadgeElement(const QString &userId, bool staff)
+    : MessageElement(MessageElementFlag::BadgeRte)
+    , staff_(staff)
+{
+    this->setTwitchUserId(userId);
+    this->setTooltip(staff ? QStringLiteral("ReYohoho Staff")
+                           : QStringLiteral("ReYohoho"));
+}
+
+void RteBadgeElement::addToContainer(MessageLayoutContainer &container,
+                                    const MessageLayoutContext &ctx)
+{
+    if (this->matchesFlags(ctx.flags))
+    {
+        if (auto *cosmetics = RteCosmetics::instance())
+        {
+            auto image = cosmetics->badge(this->twitchUserId(), this->staff_);
+            if (image && !image->isEmpty())
+            {
+                container.addElement(new ImageLayoutElement(*this, image,
+                                     image->size() * container.getScale()));
+            }
+        }
+    }
+}
+
+std::string_view RteBadgeElement::type() const
+{
+    return TYPE;
+}
+
+std::unique_ptr<MessageElement> RteBadgeElement::clone() const
+{
+    auto elem = std::make_unique<RteBadgeElement>(this->twitchUserId(), this->staff_);
     elem->cloneFrom(*this);
     return elem;
 }
