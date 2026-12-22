@@ -2,6 +2,10 @@
 
 Неофициальный форк [Chatterino7](https://github.com/SevenTV/chatterino7) для тех, кто читает чат Twitch в отдельном окне и хочет видеть оформление [ReYohoho (RTE)](https://ext.rte.net.ru/).
 
+**[Скачать для Windows x64 — ZIP, 35 МБ](https://github.com/Xtr1me/Chatterino7-RTE/releases/download/v0.1.0/Chatterino7-RTE-0.1.0-Windows-x64.zip)** · [Все релизы](https://github.com/Xtr1me/Chatterino7-RTE/releases)
+
+Распакуйте архив целиком и запустите `Chatterino7-RTE.exe` из папки `Chatterino7-RTE`. Установка не требуется. Кнопка **Code → Download ZIP** скачивает только исходники.
+
 ## Что добавлено
 
 - Персональные значки, значки команды RTE и раскраски ников.
